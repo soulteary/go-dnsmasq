@@ -157,7 +157,7 @@ func (s *Server) forwardSearch(req *dns.Msg, tcp bool) (*dns.Msg, error) {
 		}
 
 		searchName = strings.ToLower(appendDomain(name, domain))
-		reqCopy.Question[0] = dns.Question{searchName, reqCopy.Question[0].Qtype, reqCopy.Question[0].Qclass}
+		reqCopy.Question[0] = dns.Question{Name: searchName, Qtype: reqCopy.Question[0].Qtype, Qclass: reqCopy.Question[0].Qclass}
 		didSearch = true
 		r, err = s.forwardQuery(reqCopy, tcp)
 		if err != nil {

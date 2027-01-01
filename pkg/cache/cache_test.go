@@ -11,7 +11,7 @@ import (
 	"github.com/miekg/dns"
 )
 
-const testTTL = 2
+const testTTL = 2 * time.Second
 
 type testcase struct {
 	m           *dns.Msg
@@ -60,7 +60,7 @@ func TestInsertMessage(t *testing.T) {
 }
 
 func TestExpireMessage(t *testing.T) {
-	c := New(10, testTTL-1)
+	c := New(10, testTTL)
 
 	tc := testcase{newMsg("miek.nl.", dns.TypeMX), false, false}
 	c.InsertMessage(Key(tc.m.Question[0], tc.dnssec, tc.tcp), tc.m)
@@ -73,13 +73,13 @@ func TestExpireMessage(t *testing.T) {
 		t.Fatalf("bad Qtype, expected %s, got %s:", tc.m.Question[0].Name, m1.Question[0].Name)
 	}
 
-	time.Sleep(testTTL)
-
-	m1 = c.Hit(tc.m.Question[0], tc.dnssec, tc.tcp, tc.m.Id)
-	if m1.Question[0].Qtype != tc.m.Question[0].Qtype {
-		t.Fatalf("bad Qtype, expected %d, got %d:", tc.m.Question[0].Qtype, m1.Question[0].Qtype)
+	// Expire the stored item without relying on scheduler timing.
+	key := Key(tc.m.Question[0], tc.dnssec, tc.tcp)
+	c.m[key].expiration = time.Now().Add(-time.Second)
+	if c.Hit(tc.m.Question[0], tc.dnssec, tc.tcp, tc.m.Id) != nil {
+		t.Fatal("expired answer returned")
 	}
-	if m1.Question[0].Name != tc.m.Question[0].Name {
-		t.Fatalf("bad Qtype, expected %s, got %s:", tc.m.Question[0].Name, m1.Question[0].Name)
+	if _, _, found := c.Search(key); found {
+		t.Fatal("expired answer was not removed")
 	}
 }

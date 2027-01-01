@@ -4,9 +4,10 @@ import (
 	"log"
 )
 
-var cli *Logger
+var cli = &Logger{level: InfoLevel}
 
 type logLevel int
+
 // LogLevel map
 const (
 	DebugLevel logLevel = iota + 1
